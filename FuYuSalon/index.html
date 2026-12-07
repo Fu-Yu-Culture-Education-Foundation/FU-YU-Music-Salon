@@ -189,6 +189,20 @@ body.wait #arGo{display:none}
 
 <script>
 {
+/* ===== 花瓣：有圖用圖（petals/petal1.png～petal5.png），沒有圖就畫水彩花瓣 ===== */
+const PIMG=[];
+['petal1','petal2','petal3','petal4','petal5'].forEach(n=>{const im=new Image();im.onload=()=>PIMG.push(im);im.src='petals/'+n+'.png'});
+const PLINE={'#f9c9d6':'#d27f9b','#f4a7bd':'#bd5a7c','#fde2e8':'#d99aae','#c9b6f2':'#8a73c4','#f3d27a':'#c49a35'};
+function petal(g,q){
+  const s=q.s*1.7;
+  if(PIMG.length){const im=PIMG[(q.p*100|0)%PIMG.length];g.drawImage(im,-s,-s,s*2,s*2);return}
+  g.beginPath();g.moveTo(0,-s);g.bezierCurveTo(s*.95,-s*.75,s*.8,s*.55,0,s);g.bezierCurveTo(-s*.8,s*.55,-s*.95,-s*.75,0,-s);
+  const gr=g.createRadialGradient(-s*.15,s*.35,s*.05,0,0,s*1.15);gr.addColorStop(0,'rgba(255,255,255,.95)');gr.addColorStop(.55,q.c);gr.addColorStop(1,q.c);
+  g.fillStyle=gr;g.fill();
+  g.strokeStyle=PLINE[q.c]||'#c0809a';g.lineWidth=Math.max(1,s*.07);g.lineJoin='round';g.stroke();
+  g.beginPath();g.moveTo(0,-s*.62);g.quadraticCurveTo(s*.12,0,0,s*.72);g.lineWidth=Math.max(.8,s*.05);g.globalAlpha*=.55;g.stroke();
+}
+
 /* ===== 需要修改的地方 ===== */
 const TOPIC='salon-usher-uewwujbv50rq'; /* 帶位員手機 ntfy App 要訂閱同一個名稱 */
 const RESEND_SEC=90;
@@ -365,27 +379,36 @@ function arSize(){const d=Math.min(devicePixelRatio||1,2);AW=innerWidth;AH=inner
 async function openAR(auto){
   $('ar').hidden=false;arOn=true;pos=null;seen=0;arStart=performance.now();arSize();$('arHint').textContent='正在開啟相機…';
   loadQR().then(()=>{qrReady=true}).catch(()=>{qrFail=true});
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){noCam(auto);return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){noCam(auto,{name:'NoMedia'});return}
   try{
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false});
     av.srcObject=stream;await av.play().catch(()=>{});
     $('arHint').textContent='把相機對準紙卡上的 QR code';
-  }catch(_){noCam(auto);return}
+  }catch(e){noCam(auto,e);return}
   requestAnimationFrame(arLoop);
 }
-function noCam(auto){
+function camWhy(e){
+  const n=e&&e.name||'';
+  if(n==='NoMedia')return '這個瀏覽器不能使用相機，可能是在 LINE、Facebook 或 Google App 裡打開的。請點右上角的「⋯」選「用 Safari 開啟」或「用 Chrome 開啟」。';
+  if(n==='NotAllowedError'||n==='SecurityError')return '相機權限被關閉了。iPhone 請到「設定 → App → Safari → 相機」改成「詢問」或「允許」；或在 Safari 網址列左邊點「ⓐA」→「網站設定」→「相機」改成「允許」，再重新整理這個網頁。';
+  if(n==='NotFoundError'||n==='OverconstrainedError')return '找不到可以使用的相機。';
+  if(n==='NotReadableError')return '相機正在被其他 App 使用，請先關掉其他用到相機的 App 再試一次。';
+  return '相機打不開（'+(n||'未知原因')+'）。請把這行字截圖給工作人員。';
+}
+function noCam(auto,e){
   closeAR(true);
-  $('camNote').textContent=auto?'相機沒有開啟也沒關係，直接按「我想聽音樂會」就可以。':'沒有開啟相機。請確認已允許使用相機；如果是用 LINE 掃描，請改用手機的相機 App 或 Safari、Chrome 打開。';
+  $('camNote').textContent=(auto?'相機沒有開啟也沒關係，直接按「我想聽音樂會」就可以。':'')+(auto&&e&&e.name==='NotAllowedError'?'':' '+camWhy(e)).trim();
 }
 function closeAR(quiet){arOn=false;$('ar').hidden=true;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}av.srcObject=null;if(!quiet)$('go').focus()}
 function detect(){
   if(!qrReady||av.readyState<2||!av.videoWidth)return;
-  const vw=av.videoWidth,vh=av.videoHeight,sw=480,sh=Math.round(vh*sw/vw);
-  sc.width=sw;sc.height=sh;sx.drawImage(av,0,0,sw,sh);
-  const q=window.jsQR(sx.getImageData(0,0,sw,sh).data,sw,sh,{inversionAttempts:'dontInvert'});
+  const vw=av.videoWidth,vh=av.videoHeight,crop=(fr>>1)%2===1;
+  const cw=crop?vw*.5:vw,ch=crop?vh*.5:vh,cx=crop?vw*.25:0,cy=crop?vh*.25:0,sw=640,sh=Math.round(ch*sw/cw);
+  sc.width=sw;sc.height=sh;sx.drawImage(av,cx,cy,cw,ch,0,0,sw,sh);
+  const q=window.jsQR(sx.getImageData(0,0,sw,sh).data,sw,sh,{inversionAttempts:'attemptBoth'});
   if(!q)return;
-  const k=Math.max(AW/vw,AH/vh),ox=(AW-vw*k)/2,oy=(AH-vh*k)/2,f=vw/sw;
-  const P=c=>({x:c.x*f*k+ox,y:c.y*f*k+oy}),L=q.location;
+  const k=Math.max(AW/vw,AH/vh),ox=(AW-vw*k)/2,oy=(AH-vh*k)/2,f=cw/sw;
+  const P=c=>({x:(cx+c.x*f)*k+ox,y:(cy+c.y*f)*k+oy}),L=q.location;
   const a=P(L.topLeftCorner),b=P(L.topRightCorner),c=P(L.bottomLeftCorner),d=P(L.bottomRightCorner);
   const tgt={x:(a.x+b.x+c.x+d.x)/4,y:Math.min(a.y,b.y),s:Math.hypot(b.x-a.x,b.y-a.y)};
   pos=pos?{x:pos.x+(tgt.x-pos.x)*.4,y:pos.y+(tgt.y-pos.y)*.4,s:pos.s+(tgt.s-pos.s)*.4}:tgt;
@@ -406,7 +429,7 @@ function arLoop(ts){
   if(seen&&now-seen>1500&&!qrFail)$('arHint').textContent='把相機對準紙卡上的 QR code';
   ax.clearRect(0,0,AW,AH);
   if(AP.length<24&&Math.random()<.08)AP.push({x:Math.random()*AW,y:-10,s:5+Math.random()*5,r:Math.random()*6,v:.8+Math.random(),p:Math.random()*6,c:['#f9c9d6','#f4a7bd','#c9b6f2','#f3d27a'][Math.random()*4|0]});
-  for(let i=AP.length-1;i>=0;i--){const q=AP[i];q.y+=q.v;q.r+=.03;q.x+=Math.sin(q.y/40+q.p)*.6;if(q.y>AH+10){AP.splice(i,1);continue}ax.save();ax.translate(q.x,q.y);ax.rotate(q.r);ax.scale(1,.4+.6*Math.abs(Math.cos(q.r)));ax.globalAlpha=.85;ax.fillStyle=q.c;ax.beginPath();ax.ellipse(0,0,q.s*.6,q.s,0,0,6.28);ax.fill();ax.restore()}
+  for(let i=AP.length-1;i>=0;i--){const q=AP[i];q.y+=q.v;q.r+=.03;q.x+=Math.sin(q.y/40+q.p)*.6;if(q.y>AH+10){AP.splice(i,1);continue}ax.save();ax.translate(q.x,q.y);ax.rotate(q.r);ax.scale(1,.55+.45*Math.abs(Math.cos(q.r)));ax.globalAlpha=.85;petal(ax,q);ax.restore()}
   let dp=null,al=0;
   if(pos&&seen){dp=pos;al=Math.max(0,1-Math.max(0,now-seen-1500)/800)}
   if(al<=0&&(qrFail||now-arStart>2500)){dp={x:AW/2,y:AH*.56,s:AW*.4};al=1}
@@ -436,7 +459,7 @@ function frame(){
   if(PET.length<14&&Math.random()<.05)PET.push({x:Math.random()*W,y:-10,s:4+Math.random()*4,r:Math.random()*6,v:.4+Math.random()*.6,p:Math.random()*6,c:cols[Math.random()*4|0]});
   ctx.clearRect(0,0,W,H);
   for(let i=PET.length-1;i>=0;i--){const q=PET[i];q.y+=q.v;q.r+=.02;q.x+=Math.sin(q.y/30+q.p)*.4;if(q.y>H+10){PET.splice(i,1);continue}
-    ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.r);ctx.scale(1,.4+.6*Math.abs(Math.cos(q.r)));ctx.globalAlpha=.75;ctx.fillStyle=q.c;ctx.beginPath();ctx.ellipse(0,0,q.s*.6,q.s,0,0,6.28);ctx.fill();ctx.restore()}
+    ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.r);ctx.scale(1,.55+.45*Math.abs(Math.cos(q.r)));ctx.globalAlpha=.75;petal(ctx,q);ctx.restore()}
   requestAnimationFrame(frame);
 }
 if(!reduce)requestAnimationFrame(frame);
