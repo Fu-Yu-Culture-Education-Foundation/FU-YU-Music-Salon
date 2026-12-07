@@ -69,8 +69,8 @@ textarea{min-height:110px;line-height:1.5}
     <textarea id="intro" maxlength="160" placeholder="跟著單簧管走進森林深處，聽見樹葉與風的對話。"></textarea>
     <label for="perf">演出者 <span>一行一位：姓名｜樂器</span></label>
     <textarea id="perf" placeholder="王小明｜小提琴&#10;陳美華｜鋼琴"></textarea>
-    <label for="pieces">今日曲目範圍 <span>一行一首：曲名｜作曲家｜曲解（約 60 字）</span></label>
-    <textarea id="pieces" placeholder="夜曲｜蕭邦｜寫於 1830 年代，旋律像夜裡輕聲說話。"></textarea>
+    <label for="pieces">今日曲目範圍 <span>一行一首：作曲家｜曲名</span></label>
+    <textarea id="pieces" placeholder="蕭邦｜夜曲 Op.9 No.2&#10;舒曼｜幻想小品集"></textarea>
     <div class="bar"><button class="pub" id="pub" type="button">發布今日設定</button><span id="bytes"></span></div>
     <p class="msg" id="pubMsg"></p>
   </section>
@@ -92,12 +92,12 @@ const lines=t=>t.split('\n').map(s=>s.trim()).filter(Boolean).map(s=>s.split(/[�
 function build(){
   return{k:'day',theme:$('theme').value.trim(),intro:$('intro').value.trim(),
     perf:lines($('perf').value).map(a=>[a[0]||'',a[1]||'']),
-    pieces:lines($('pieces').value).map(a=>[a[0]||'',a[1]||'',a.slice(2).join('｜')])};
+    pieces:lines($('pieces').value).map(a=>a.length>1?[a.slice(1).join('｜'),a[0],'']:[a[0]||'','',''])};
 }
 const size=o=>new TextEncoder().encode(JSON.stringify({topic:DAY,message:JSON.stringify(o)})).length;
 function count(){
   const n=size(build()),b=$('bytes');
-  b.textContent=n>LIMIT?`內容太長（${n}/${LIMIT}），請縮短曲解`:`長度 ${n}/${LIMIT}`;
+  b.textContent=n>LIMIT?`內容太長（${n}/${LIMIT}），請減少曲目或縮短介紹`:`長度 ${n}/${LIMIT}`;
   b.className=n>LIMIT?'over':'';$('pub').disabled=n>LIMIT;
 }
 F.forEach(id=>{const v=store.get('host-'+id);if(v!==null)$(id).value=v;$(id).addEventListener('input',()=>{store.set('host-'+id,$(id).value);count()})});
