@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>今日節目</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 安靜、優雅，像一本會飛出蝴蝶的節目冊
+   IDEA: 白板或椅背上的蝴蝶一掃就飛起來，帶出今日節目
+   PICTURE: 相機畫面中蝴蝶從 QR code 飛出，下方浮出節目卡
+   COLOUR and TYPE: 米紙色、墨色、玫瑰紅、薰衣草；標題 Noto Serif TC
+   LAYOUT: 手機單欄；AR 全螢幕在上層，關掉後是一般節目頁 */
+:root{color-scheme:light dark;--bg:light-dark(#f6efe4,#1b1716);--paper:light-dark(#fffaf2,#2a2422);--ink:light-dark(#2b2024,#f4ece6);--mut:light-dark(#6e5f60,#bfb1ab);--line:light-dark(#e6d8c6,#40362f);--rose:#b3264f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif;overflow-x:clip}
+h1,h2{font-family:"Noto Serif TC",serif;margin:0;text-wrap:balance}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:520px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 18px max(32px,env(safe-area-inset-bottom))}
+.quiet{margin:0 0 14px;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--rose) 10%,transparent);color:var(--rose);font-size:15px;font-weight:600;text-align:center}
+.card{margin-top:16px;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:20px}
+.label{margin:0 0 6px;font-size:14px;color:var(--mut)}
+#tTheme{font-size:27px;line-height:1.3;text-wrap:pretty}
+#tIntro{margin:10px 0 0;color:var(--mut)}
+.card h2{font-size:20px;margin-bottom:10px}
+#perf{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+#perf li{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+#perf .ic{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--paper);border:1px solid var(--line)}
+#perf .ic svg{width:26px;height:26px}
+#perf b{display:block}#perf small{color:var(--mut);font-size:15px}
+.prog{list-style:none;margin:0;padding:0}
+.prog li{padding:12px 0;border-top:1px solid var(--line)}
+.prog li:first-child{border-top:0}
+.pt{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.pn{font-weight:600}.pc{color:var(--mut);font-size:15px;white-space:nowrap}
+.pd{margin:4px 0 0;font-size:15px;color:var(--mut)}
+.empty{color:var(--mut);margin:0}
+.arbtn{display:block;width:100%;margin-top:16px;min-height:52px;border-radius:26px;border:2px solid var(--rose);background:transparent;color:var(--rose);font-weight:600;font-size:17px;cursor:pointer}
+#camNote{font-size:14px;color:var(--mut);margin:8px 0 0;text-align:center}
+:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+</style>
+<main>
+  <p class="quiet">演出開始後，請將手機收起並調成靜音，謝謝。</p>
+  <section class="card">
+    <p class="label">今日主題</p>
+    <h1 id="tTheme">今日節目</h1>
+    <p id="tIntro"></p>
+    <p class="empty" id="empty">今日主題與曲目尚未公布，請稍候。</p>
+  </section>
+  <section class="card" id="perfCard" hidden>
+    <h2>演出者</h2>
+    <ul id="perf"></ul>
+  </section>
+  <section class="card" id="progCard" hidden>
+    <h2>今日曲目</h2>
+    <p class="label">無菜單音樂會：以下是今日的曲目範圍，演奏者會在現場口頭介紹。</p>
+    <ul class="prog" id="prog"></ul>
+  </section>
+  <button class="arbtn" id="arOpen" type="button">再看一次蝴蝶飛起來</button>
+  <p id="camNote"></p>
+</main>
+
+<style>
+#ar{position:fixed;inset:0;z-index:50;background:#000}
+#ar[hidden]{display:none}
+#arV,#arC{position:absolute;inset:0;width:100%;height:100%}
+#arV{object-fit:cover}
+.artop{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:max(14px,env(safe-area-inset-top)) 14px 14px;background:linear-gradient(rgba(0,0,0,.6),transparent);color:#fff}
+#arHint{margin:0;font-size:16px;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.artop button{min-height:46px;padding:0 18px;border-radius:23px;border:1px solid rgba(255,255,255,.55);background:rgba(20,15,18,.55);color:#fff;font-weight:600;font-size:16px;cursor:pointer;white-space:nowrap}
+.sheet{position:absolute;left:12px;right:12px;bottom:max(16px,env(safe-area-inset-bottom));max-width:480px;margin:0 auto;padding:18px;border-radius:20px;background:rgba(255,250,242,.96);color:#2b2024;transform:translateY(130%);transition:transform .6s cubic-bezier(.2,1.2,.4,1)}
+.sheet.on{transform:none}
+.sheet .label{color:#6e5f60}
+#sTheme{font-family:"Noto Serif TC",serif;font-size:22px;line-height:1.3;margin:0}
+#sPerf{margin:6px 0 0;font-size:15px;color:#6e5f60}
+#sGo{margin-top:12px;width:100%;min-height:52px;border:0;border-radius:26px;background:var(--rose);color:#fff;font-weight:700;font-size:18px;cursor:pointer}
+</style>
+<div id="ar" hidden role="dialog" aria-label="AR 蝴蝶">
+  <video id="arV" playsinline muted></video>
+  <canvas id="arC" aria-hidden="true"></canvas>
+  <div class="artop"><p id="arHint" aria-live="polite">把相機對準蝴蝶身上的 QR code</p><button id="arClose" type="button">看節目</button></div>
+  <div class="sheet" id="sheet">
+    <p class="label">今日主題</p>
+    <p id="sTheme">今日節目</p>
+    <p id="sPerf"></p>
+    <button id="sGo" type="button">打開今日節目</button>
+  </div>
+</div>
+
+<script>
+{
+/* 跟門口頁面、主持人頁面用同一個名稱 */
+const TOPIC='salon-usher-uewwujbv50rq';
+const DAY=TOPIC+'-day';
+
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+
+/* 樂器小圖示（代替照片） */
+const ICON={
+  violin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M14 4l6 6M17 3l4 4"/><path d="M15 9l-6 6"/><path d="M9 8c-2 0-3 1-3 2.5S7 12 6 13s-3 1-3 3.5S5 21 7.5 21 10 19 11 18s1.5 0 2.5-1S16 15 16 13s-1-3-2-3"/></svg>',
+  erhu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 2v16"/><path d="M10 4h4M10 7h4"/><rect x="8.5" y="17" width="7" height="5" rx="1.5"/><path d="M4 13l16 3"/></svg>',
+  piano:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 10h18v7H3z"/><path d="M7 10v4M11 10v4M15 10v4M19 10v4"/><path d="M4 10l9-6 2 1-7 5"/></svg>',
+  wind:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 2v16"/><path d="M9.5 18h5l-1 4h-3z"/><circle cx="12" cy="7" r=".8"/><circle cx="12" cy="10.5" r=".8"/><circle cx="12" cy="14" r=".8"/></svg>',
+  note:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path d="M10 18V5l10-2v13"/></svg>'
+};
+const iconFor=s=>/小提琴|中提琴|大提琴|提琴/.test(s)?ICON.violin:/二胡|胡琴/.test(s)?ICON.erhu:/鋼琴|琴鍵/.test(s)?ICON.piano:/單簧管|長笛|雙簧管|豎笛|笛|管/.test(s)?ICON.wind:ICON.note;
+
+let day=null;
+function render(){
+  const ok=day&&Array.isArray(day.pieces);
+  $('empty').hidden=!!ok;$('perfCard').hidden=!ok;$('progCard').hidden=!ok;
+  if(!ok)return;
+  $('tTheme').textContent=day.theme||'今日節目';$('tIntro').textContent=day.intro||'';
+  $('sTheme').textContent=day.theme||'今日節目';
+  const perf=Array.isArray(day.perf)?day.perf.filter(Array.isArray):[];
+  $('sPerf').textContent=perf.map(a=>String(a[0]||'')+(a[1]?'（'+a[1]+'）':'')).join('、');
+  const pu=$('perf');pu.textContent='';
+  perf.forEach(a=>{const li=el('li'),ic=el('span','ic'),tx=el('span');ic.innerHTML=iconFor(String(a[1]||''));ic.setAttribute('aria-hidden','true');tx.append(el('b','',String(a[0]||'')),el('small','',String(a[1]||'')));li.append(ic,tx);pu.append(li)});
+  const ul=$('prog');ul.textContent='';
+  day.pieces.forEach(a=>{if(!Array.isArray(a))return;const li=el('li'),t=el('div','pt');t.append(el('span','pn',String(a[0]||'')),el('span','pc',String(a[1]||'')));li.append(t);if(a[2])li.append(el('p','pd',String(a[2])));ul.append(li)});
+}
+async function load(){
+  try{
+    const r=await fetch(`https://ntfy.sh/${DAY}/json?poll=1&since=12h`);if(!r.ok)return;
+    let d=null;
+    for(const l of (await r.text()).split('\n')){if(!l)continue;try{const m=JSON.parse(l);if(m.event!=='message')continue;const o=JSON.parse(m.message);if(o&&o.k==='day'&&Array.isArray(o.pieces))d=o}catch(_){}}
+    if(d){day=d;render()}
+  }catch(_){}
+}
+render();load();setInterval(load,60000);
+
+/* ===== AR：對準蝴蝶身上的 QR code，蝴蝶飛起來 ===== */
+const av=$('arV'),ac=$('arC'),ax=ac.getContext('2d'),sc=document.createElement('canvas'),sx=sc.getContext('2d',{willReadFrequently:true});
+let arOn=false,stream=null,qrReady=false,qrFail=false,pos=null,seen=0,fr=0,AW=0,AH=0,start=0,burst=false;
+const FL=[],PET=[],COL=['#c9b6f2','#f6b8cf','#f3d27a','#a9d8f0','#f7c9a8'];
+function loadQR(){return new Promise((res,rej)=>{if(window.jsQR)return res();const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';t.onload=res;t.onerror=rej;document.head.append(t)})}
+function size(){const d=Math.min(devicePixelRatio||1,2);AW=innerWidth;AH=innerHeight;ac.width=AW*d;ac.height=AH*d;ax.setTransform(d,0,0,d,0,0)}
+async function openAR(auto){
+  $('ar').hidden=false;arOn=true;pos=null;seen=0;burst=false;FL.length=0;start=performance.now();size();$('sheet').classList.remove('on');$('arHint').textContent='正在開啟相機…';
+  loadQR().then(()=>{qrReady=true}).catch(()=>{qrFail=true});
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){noCam(auto);return}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false});
+    av.srcObject=stream;await av.play().catch(()=>{});
+    $('arHint').textContent='把相機對準蝴蝶身上的 QR code';
+  }catch(_){noCam(auto);return}
+  requestAnimationFrame(loop);
+}
+function noCam(auto){closeAR();$('camNote').textContent=auto?'':'沒有開啟相機。請確認已允許使用相機；如果是用 LINE 掃描，請改用手機的相機 App 或 Safari、Chrome 打開。'}
+function closeAR(){arOn=false;$('ar').hidden=true;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}av.srcObject=null}
+function release(x,y,s){
+  if(burst)return;burst=true;
+  for(let i=0;i<7;i++)FL.push({x,y,a:-Math.PI/2+(Math.random()-.5)*2.2,v:1.6+Math.random()*1.6,s:s*(.18+Math.random()*.12),c:COL[i%COL.length],ph:Math.random()*6,t:0});
+  setTimeout(()=>{$('sheet').classList.add('on');$('arHint').textContent='蝴蝶飛起來了！'},1200);
+}
+function detect(){
+  if(!qrReady||av.readyState<2||!av.videoWidth)return;
+  const vw=av.videoWidth,vh=av.videoHeight,sw=640,sh=Math.round(vh*sw/vw);
+  sc.width=sw;sc.height=sh;sx.drawImage(av,0,0,sw,sh);
+  const q=window.jsQR(sx.getImageData(0,0,sw,sh).data,sw,sh,{inversionAttempts:'dontInvert'});
+  if(!q)return;
+  const k=Math.max(AW/vw,AH/vh),ox=(AW-vw*k)/2,oy=(AH-vh*k)/2,f=vw/sw;
+  const P=c=>({x:c.x*f*k+ox,y:c.y*f*k+oy}),L=q.location;
+  const a=P(L.topLeftCorner),b=P(L.topRightCorner),c=P(L.bottomLeftCorner),d=P(L.bottomRightCorner);
+  pos={x:(a.x+b.x+c.x+d.x)/4,y:(a.y+b.y+c.y+d.y)/4,s:Math.max(60,Math.hypot(b.x-a.x,b.y-a.y))};seen=performance.now();
+  release(pos.x,pos.y,pos.s);
+}
+function fly(b){
+  const s=b.s,flap=.25+.75*Math.abs(Math.sin(b.t*9+b.ph));
+  ax.save();ax.translate(b.x,b.y);ax.rotate(Math.cos(b.a)*.3);
+  for(const side of[-1,1]){ax.save();ax.scale(side*flap,1);ax.fillStyle=b.c;
+    ax.beginPath();ax.moveTo(0,0);ax.bezierCurveTo(s*.2,-s*1.1,s*1.25,-s,s*1.05,-s*.15);ax.closePath();ax.fill();
+    ax.beginPath();ax.moveTo(0,0);ax.bezierCurveTo(s*.95,s*.05,s*.85,s*.95,s*.2,s*.75);ax.closePath();ax.fill();
+    ax.fillStyle='rgba(255,255,255,.6)';ax.beginPath();ax.arc(s*.6,-s*.5,s*.14,0,6.28);ax.fill();ax.restore()}
+  ax.strokeStyle='#2a2230';ax.lineWidth=Math.max(2,s*.12);ax.lineCap='round';ax.beginPath();ax.moveTo(0,-s*.45);ax.lineTo(0,s*.55);ax.stroke();ax.restore();
+}
+function loop(ts){
+  if(!arOn)return;
+  if(AW!==innerWidth||AH!==innerHeight)size();
+  if(++fr%2===0)try{detect()}catch(_){}
+  const now=performance.now();
+  if(!burst&&(qrFail||now-start>4000))release(AW/2,AH*.5,Math.min(AW,AH)*.3);
+  ax.clearRect(0,0,AW,AH);
+  if(PET.length<26&&Math.random()<.08)PET.push({x:Math.random()*AW,y:-10,s:5+Math.random()*5,r:Math.random()*6,v:.7+Math.random(),p:Math.random()*6,c:['#f9c9d6','#f4a7bd','#fde2e8','#f3d27a'][Math.random()*4|0]});
+  for(let i=PET.length-1;i>=0;i--){const q=PET[i];q.y+=q.v;q.r+=.03;q.x+=Math.sin(q.y/40+q.p)*.6;if(q.y>AH+10){PET.splice(i,1);continue}ax.save();ax.translate(q.x,q.y);ax.rotate(q.r);ax.scale(1,.4+.6*Math.abs(Math.cos(q.r)));ax.globalAlpha=.85;ax.fillStyle=q.c;ax.beginPath();ax.ellipse(0,0,q.s*.6,q.s,0,0,6.28);ax.fill();ax.restore()}
+  for(const b of FL){
+    b.t+=1/60;b.a+=(Math.random()-.5)*.25;
+    if(b.y<AH*.1)b.a=Math.PI/2*(.5+Math.random()*.5);
+    if(b.y>AH*.55)b.a=-Math.PI/2+(Math.random()-.5);
+    if(b.x<30)b.a=(Math.random()-.5);if(b.x>AW-30)b.a=Math.PI+(Math.random()-.5);
+    const sp=b.t<1.2?b.v*1.8:b.v;b.x+=Math.cos(b.a)*sp;b.y+=Math.sin(b.a)*sp*.8+Math.sin(b.t*2+b.ph)*.4;
+    fly(b);
+  }
+  requestAnimationFrame(loop);
+}
+$('arOpen').addEventListener('click',()=>{$('camNote').textContent='';openAR(false)});
+$('arClose').addEventListener('click',closeAR);
+$('sGo').addEventListener('click',closeAR);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&arOn)closeAR()});
+openAR(true);
+}
+</script>
+</body>
+</html>
