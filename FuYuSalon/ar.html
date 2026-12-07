@@ -196,7 +196,14 @@ function detect(){
   pos={x:(a.x+b.x+c.x+d.x)/4,y:(a.y+b.y+c.y+d.y)/4,s:Math.max(60,Math.hypot(b.x-a.x,b.y-a.y))};seen=performance.now();
   release(pos.x,pos.y,pos.s);
 }
+const BIMG=[];
+['butterfly1','butterfly2','butterfly3','butterfly4','butterfly5'].forEach(n=>{const im=new Image();im.onload=()=>BIMG.push(im);im.src='butterflies/'+n+'.png'});
 function fly(b){
+  if(BIMG.length){
+    const s=b.s*1.5,flap=.3+.7*Math.abs(Math.sin(b.t*7+b.ph)),im=BIMG[(b.ph*100|0)%BIMG.length];
+    ax.save();ax.translate(b.x,b.y);ax.rotate(Math.cos(b.a)*.3);ax.scale(flap,1);ax.drawImage(im,-s,-s,s*2,s*2);ax.restore();return;
+  }
+
   const s=b.s,flap=.25+.75*Math.abs(Math.sin(b.t*9+b.ph));
   ax.save();ax.translate(b.x,b.y);ax.rotate(Math.cos(b.a)*.3);
   for(const side of[-1,1]){ax.save();ax.scale(side*flap,1);ax.fillStyle=b.c;
