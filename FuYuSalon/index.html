@@ -195,7 +195,7 @@ const PIMG=[];
 const PLINE={'#f9c9d6':'#d27f9b','#f4a7bd':'#bd5a7c','#fde2e8':'#d99aae','#c9b6f2':'#8a73c4','#f3d27a':'#c49a35'};
 function petal(g,q){
   const s=q.s*1.7;
-  if(PIMG.length){const im=PIMG[(q.p*100|0)%PIMG.length];g.drawImage(im,-s,-s,s*2,s*2);return}
+  if(PIMG.length){const im=PIMG[(q.p*100|0)%PIMG.length],z=s*1.5;g.drawImage(im,-z,-z,z*2,z*2);return}
   g.beginPath();g.moveTo(0,-s);g.bezierCurveTo(s*.95,-s*.75,s*.8,s*.55,0,s);g.bezierCurveTo(-s*.8,s*.55,-s*.95,-s*.75,0,-s);
   const gr=g.createRadialGradient(-s*.15,s*.35,s*.05,0,0,s*1.15);gr.addColorStop(0,'rgba(255,255,255,.95)');gr.addColorStop(.55,q.c);gr.addColorStop(1,q.c);
   g.fillStyle=gr;g.fill();
