@@ -446,7 +446,12 @@ $('arMore').addEventListener('click',()=>{closeAR(true);($('progCard').hidden?$(
 $('arClose').addEventListener('click',()=>closeAR());
 $('arGo').addEventListener('click',notify);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&arOn)closeAR()});
-openAR(true);
+/* 自動開相機只在第一次打開後 1 小時內；離開畫面就關相機 */
+{const K='arFirst-door',now=Date.now();let f=0;try{f=+localStorage.getItem(K)||0}catch(_){}
+ if(!f||now-f>7*864e5){f=now;try{localStorage.setItem(K,String(now))}catch(_){}}
+ if(now-f<36e5)openAR(true);}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&arOn)closeAR(true)});
+addEventListener('pagehide',()=>{if(arOn)closeAR(true)});
 
 /* 蝴蝶與花瓣 */
 const cv=$('fx'),ctx=cv.getContext('2d');let W=0,H=0;
