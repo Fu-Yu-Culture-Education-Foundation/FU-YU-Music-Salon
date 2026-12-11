@@ -175,6 +175,7 @@ body.wait .ask{display:none}body.wait .wait-box{display:block}
 .artop button,.arbot button{min-height:46px;padding:0 18px;border-radius:23px;border:1px solid rgba(255,255,255,.55);background:rgba(20,15,18,.55);color:#fff;font-weight:600;font-size:16px;cursor:pointer;white-space:nowrap}
 .arbot{position:absolute;left:0;right:0;bottom:0;padding:40px 16px max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px;background:linear-gradient(transparent,rgba(0,0,0,.7) 35%)}
 #arSay{margin:0;max-width:440px;padding:12px 16px;border-radius:16px;background:rgba(255,250,242,.94);color:#2b2024;font-size:17px;line-height:1.55}
+.arTip{margin:0;font-size:13px;color:rgba(255,255,255,.88);text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .arbtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .arbot #arGo{background:var(--rose);border-color:transparent;min-height:58px;font-size:20px;padding:0 30px}
 body.wait #arGo{display:none}
@@ -182,8 +183,8 @@ body.wait #arGo{display:none}
 <div id="ar" hidden role="dialog" aria-label="AR 模式">
   <video id="arV" playsinline muted></video>
   <canvas id="arC" aria-hidden="true"></canvas>
-  <div class="artop"><p id="arHint" aria-live="polite">把相機對準紙卡上的 QR code</p><button id="arClose" type="button">返回</button></div>
-  <div class="arbot"><p id="arSay" aria-live="polite"></p><div class="arbtns"><button id="arGo" type="button">我想聽音樂會</button><button id="arMore" type="button">看今日曲目</button></div></div>
+  <div class="artop"><p id="arHint" aria-live="polite">把相機對準紙卡上的 QR code</p><button id="arClose" type="button">關閉相機</button></div>
+  <div class="arbot"><p id="arSay" aria-live="polite"></p><div class="arbtns"><button id="arGo" type="button">我想聽音樂會</button><button id="arMore" type="button">看今日曲目</button></div><p class="arTip">看完了？按右上角「關閉相機」，或直接離開這個畫面</p></div>
 </div>
 
 <script>
